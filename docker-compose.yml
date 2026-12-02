@@ -1,0 +1,158 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: annuities
+      POSTGRES_USER: annuities
+      POSTGRES_PASSWORD: annuities
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U annuities -d annuities"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    environment:
+      RABBITMQ_DEFAULT_USER: annuities
+      RABBITMQ_DEFAULT_PASS: annuities
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      # Healthy once the AMQP port accepts connections. This deliberately avoids rabbitmq-diagnostics:
+      # it runs as root and, on a fresh volume, can create the .erlang.cookie before RabbitMQ does,
+      # owned by root, so RabbitMQ then cannot read it and exits.
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/localhost/5672"]
+      interval: 5s
+      retries: 20
+
+  # Grafana with an OpenTelemetry collector, Loki (logs), Tempo (traces) and Prometheus (metrics) in one container.
+  grafana:
+    image: grafana/otel-lgtm:0.40.0
+    ports:
+      - "3000:3000"
+    # Our own dashboard, "Life Annuities overview", loaded when Grafana starts.
+    configs:
+      - source: grafana-dashboards
+        target: /otel-lgtm/grafana/conf/provisioning/dashboards/annuities.yaml
+    volumes:
+      - ./tools/grafana/annuities-overview.json:/otel-lgtm/annuities-overview.json:ro
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Annuities.Api/Dockerfile
+      provenance: false
+    environment:
+      ConnectionStrings__Annuities: "Host=postgres;Port=5432;Database=annuities;Username=annuities;Password=annuities"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://grafana:4317"
+      TZ: Africa/Johannesburg
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: src/Annuities.Worker/Dockerfile
+      provenance: false
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__Annuities: "Host=postgres;Port=5432;Database=annuities;Username=annuities;Password=annuities"
+      ConnectionStrings__RabbitMq: "amqp://annuities:annuities@rabbitmq:5672"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://grafana:4317"
+      TZ: Africa/Johannesburg
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  # pgAdmin, already connected to the Annuities database, for running queries: http://localhost:8082
+  pgadmin:
+    image: dpage/pgadmin4:9.18.0
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: annuities
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED: "False"
+    configs:
+      - source: pgadmin-servers
+        target: /pgadmin4/servers.json
+      - source: pgadmin-password
+        target: /pgadmin4/pgpass
+        uid: "5050"
+        mode: 0600
+    ports:
+      - "8082:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Demo data, created through the API. Only runs when asked, after `docker compose up -d`:
+  #   docker compose --profile demo run --rm demo-data
+  demo-data:
+    image: python:3.13-alpine
+    profiles: ["demo"]
+    environment:
+      API_URL: "http://api:8080"
+    volumes:
+      - ./tools/demo-data:/scripts:ro
+    command: ["python", "/scripts/create_demo_data.py"]
+    depends_on:
+      api:
+        condition: service_started
+      worker:
+        condition: service_started
+
+  web:
+    build:
+      context: ./web
+      provenance: false
+    ports:
+      - "8081:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+
+configs:
+  grafana-dashboards:
+    content: |
+      apiVersion: 1
+      providers:
+        - name: "Life Annuities"
+          type: file
+          options:
+            path: /otel-lgtm/annuities-overview.json
+
+  pgadmin-servers:
+    content: |
+      {
+        "Servers": {
+          "1": {
+            "Name": "Annuities",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "annuities",
+            "Username": "annuities",
+            "PassFile": "/pgadmin4/pgpass"
+          }
+        }
+      }
+  pgadmin-password:
+    content: "postgres:5432:*:annuities:annuities"
