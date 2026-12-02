@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Annuities.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Npgsql.OpenTelemetry" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="RulesEngine" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Annuities.Application\Annuities.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Product definitions, rules, rates and reference data are shipped next to the binaries. -->
+    <Content Include="..\..\products\**\*.json" LinkBase="products" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\reference-data\**\*.json" LinkBase="reference-data" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
