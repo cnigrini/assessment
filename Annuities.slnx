@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Annuities.Domain/Annuities.Domain.csproj" />
+    <Project Path="src/Annuities.Application/Annuities.Application.csproj" />
+    <Project Path="src/Annuities.Infrastructure/Annuities.Infrastructure.csproj" />
+    <Project Path="src/Annuities.Api/Annuities.Api.csproj" />
+    <Project Path="src/Annuities.Worker/Annuities.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Annuities.Domain.Tests/Annuities.Domain.Tests.csproj" />
+    <Project Path="tests/Annuities.Application.Tests/Annuities.Application.Tests.csproj" />
+    <Project Path="tests/Annuities.Infrastructure.Tests/Annuities.Infrastructure.Tests.csproj" />
+    <Project Path="tests/Annuities.IntegrationTests/Annuities.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/solution items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+</Solution>
