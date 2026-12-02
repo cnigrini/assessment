@@ -1,0 +1,43 @@
+[
+  {
+    "WorkflowName": "quote-eligibility",
+    "Rules": [
+      {
+        "RuleName": "AGE_OUT_OF_RANGE",
+        "ErrorMessage": "Each life insured must be between 55 and 85 years old, based on age next birthday at inception.",
+        "Expression": "input.YoungestAge >= 55 AND input.OldestAge <= 85"
+      },
+      {
+        "RuleName": "BELOW_MINIMUM_PURCHASE",
+        "ErrorMessage": "The minimum purchase amount is R250,000.",
+        "Expression": "input.PurchaseAmount >= 250000"
+      },
+      {
+        "RuleName": "SPECIAL_QUOTE_REQUIRED",
+        "ErrorMessage": "Purchase amounts above R20,000,000 require a special quote.",
+        "Expression": "input.PurchaseAmount <= 20000000"
+      }
+    ]
+  },
+  {
+    "WorkflowName": "application-validation",
+    "Rules": [
+      {
+        "RuleName": "OWNER_MUST_BE_FIRST_LIFE",
+        "ErrorMessage": "For compulsory money the policy owner must be the first life insured.",
+        "Expression": "input.OwnerIsFirstLife"
+      }
+    ]
+  },
+  {
+    "WorkflowName": "onboarding-requirements",
+    "Rules": [
+      { "RuleName": "IDENTITY_VERIFICATION", "Expression": "true" },
+      { "RuleName": "ADDRESS_VERIFICATION", "Expression": "true" },
+      { "RuleName": "SOURCE_OF_FUNDS_VERIFICATION", "Expression": "true" },
+      { "RuleName": "TAX_NUMBER", "Expression": "true" },
+      { "RuleName": "MEDICAL_EVIDENCE", "Expression": "input.SumAssured > 5000000" },
+      { "RuleName": "UNDERWRITING_DECISION", "Expression": "input.SumAssured > 5000000" }
+    ]
+  }
+]

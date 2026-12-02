@@ -1,0 +1,12 @@
+{
+  "bands": [
+    { "threshold": 0, "baseTax": 0, "rate": 0.18 },
+    { "threshold": 250000, "baseTax": 45000, "rate": 0.26 },
+    { "threshold": 400000, "baseTax": 84000, "rate": 0.31 },
+    { "threshold": 550000, "baseTax": 130500, "rate": 0.36 },
+    { "threshold": 750000, "baseTax": 202500, "rate": 0.40 }
+  ],
+  "primaryRebate": 17000,
+  "secondaryRebate": 9500,
+  "tertiaryRebate": 3200
+}

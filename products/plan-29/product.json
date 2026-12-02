@@ -1,0 +1,8 @@
+{
+  "code": "PLAN-29",
+  "name": "Income with Capital Preservation",
+  "version": 1,
+  "effectiveFrom": "2026-01-01",
+  "pricing": "CapitalPreservationPricing",
+  "commission": "CapitalPreservationCommission"
+}
